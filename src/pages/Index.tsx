@@ -1,11 +1,29 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import HeroSection from "@/components/HeroSection";
+import SearchForm from "@/components/SearchForm";
+import FeatureBadges from "@/components/FeatureBadges";
+import ComparisonResults from "@/components/ComparisonResults";
 
 const Index = () => {
+  const [searchData, setSearchData] = useState<{ pickup: string; dropoff: string } | null>(null);
+
+  const handleSearch = (pickup: string, dropoff: string) => {
+    setSearchData({ pickup, dropoff });
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen px-4 py-12 md:py-20">
+      <div className="max-w-6xl mx-auto">
+        <HeroSection />
+        <SearchForm onSearch={handleSearch} />
+        <FeatureBadges />
+
+        {searchData && (
+          <ComparisonResults
+            pickup={searchData.pickup}
+            dropoff={searchData.dropoff}
+          />
+        )}
       </div>
     </div>
   );
