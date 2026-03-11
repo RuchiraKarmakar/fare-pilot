@@ -89,8 +89,27 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
   return rides;
 };
 
+const typeCategory = (type: string): RideType => {
+  const t = type.toLowerCase();
+  if (t === "bike") return "bike";
+  if (t === "auto") return "auto";
+  return "car";
+};
+
 const ComparisonResults = ({ pickup, dropoff }: ComparisonResultsProps) => {
-  const rides = generateMockRides(pickup, dropoff);
+  const [filter, setFilter] = useState<RideType>("all");
+  const allRides = useMemo(() => generateMockRides(pickup, dropoff), [pickup, dropoff]);
+
+  const filtered = useMemo(() => {
+    const list = filter === "all" ? allRides : allRides.map(r => ({ ...r, isBest: false })).filter(r => typeCategory(r.type) === filter);
+    if (list.length > 0) {
+      const sorted = [...list].sort((a, b) => a.price - b.price);
+      sorted[0].isBest = true;
+      if (sorted.length > 1) sorted[0].savings = sorted[1].price - sorted[0].price;
+      return sorted;
+    }
+    return list;
+  }, [allRides, filter]);
 
   return (
     <motion.div
@@ -99,25 +118,27 @@ const ComparisonResults = ({ pickup, dropoff }: ComparisonResultsProps) => {
       transition={{ duration: 0.3 }}
       className="mt-12"
     >
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <h2 className="text-xl font-display font-bold text-foreground">
-            {rides.length} rides found
+            {filtered.length} rides found
           </h2>
           <p className="text-sm text-muted-foreground">
             {pickup} → {dropoff}
           </p>
         </div>
-        <span className="text-xs text-muted-foreground bg-secondary px-3 py-1.5 rounded-full">
-          Sorted by price
-        </span>
+        <RideFilter active={filter} onChange={setFilter} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {rides.map((ride, index) => (
+        {filtered.map((ride, index) => (
           <RideCard key={ride.id} ride={ride} index={index} />
         ))}
       </div>
+
+      {filtered.length === 0 && (
+        <p className="text-center text-muted-foreground py-12">No rides available for this category.</p>
+      )}
     </motion.div>
   );
 };
