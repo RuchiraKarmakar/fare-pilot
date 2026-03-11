@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { MapPin, Navigation, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
+import TransportPreference, { type TransportMode } from "./TransportPreference";
 
 interface SearchFormProps {
-  onSearch: (pickup: string, dropoff: string) => void;
+  onSearch: (pickup: string, dropoff: string, mode: TransportMode) => void;
 }
 
 const SearchForm = ({ onSearch }: SearchFormProps) => {
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [mode, setMode] = useState<TransportMode>("any");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (pickup.trim() && dropoff.trim()) {
-      onSearch(pickup, dropoff);
+      onSearch(pickup, dropoff, mode);
     }
   };
 
@@ -25,7 +27,7 @@ const SearchForm = ({ onSearch }: SearchFormProps) => {
       transition={{ duration: 0.5, delay: 0.3 }}
       className="w-full max-w-2xl mx-auto"
     >
-      <div className="bg-card rounded-2xl p-2 shadow-card border border-border">
+      <div className="bg-card rounded-2xl p-4 shadow-card border border-border">
         <div className="flex flex-col md:flex-row gap-2">
           <div className="flex-1 relative">
             <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-primary" />
@@ -62,6 +64,8 @@ const SearchForm = ({ onSearch }: SearchFormProps) => {
             Compare
           </motion.button>
         </div>
+
+        <TransportPreference active={mode} onChange={setMode} />
       </div>
     </motion.form>
   );

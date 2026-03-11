@@ -2,10 +2,12 @@ import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import RideCard, { type RideOption } from "./RideCard";
 import RideFilter, { type RideType } from "./RideFilter";
+import type { TransportMode } from "./TransportPreference";
 
 interface ComparisonResultsProps {
   pickup: string;
   dropoff: string;
+  preferredMode?: TransportMode;
 }
 
 const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
@@ -81,7 +83,6 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
     },
   ];
 
-  // Sort by price and mark best
   rides.sort((a, b) => a.price - b.price);
   rides[0].isBest = true;
   rides[0].savings = rides[1].price - rides[0].price;
@@ -96,8 +97,9 @@ const typeCategory = (type: string): RideType => {
   return "car";
 };
 
-const ComparisonResults = ({ pickup, dropoff }: ComparisonResultsProps) => {
-  const [filter, setFilter] = useState<RideType>("all");
+const ComparisonResults = ({ pickup, dropoff, preferredMode }: ComparisonResultsProps) => {
+  const initialFilter: RideType = preferredMode && preferredMode !== "any" ? preferredMode as RideType : "all";
+  const [filter, setFilter] = useState<RideType>(initialFilter);
   const allRides = useMemo(() => generateMockRides(pickup, dropoff), [pickup, dropoff]);
 
   const filtered = useMemo(() => {
@@ -116,7 +118,7 @@ const ComparisonResults = ({ pickup, dropoff }: ComparisonResultsProps) => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
-      className="mt-12"
+      className="mt-8"
     >
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
