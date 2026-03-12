@@ -55,7 +55,7 @@ const Login = () => {
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success("Welcome to RideCompare!");
+      toast.success("Welcome to RideWise!");
       navigate("/");
     }
   };
