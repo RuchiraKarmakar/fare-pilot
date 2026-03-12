@@ -65,9 +65,9 @@ const Login = () => {
   };
 
   const socialProviders = [
-    { name: "Uber", colors: "bg-[hsl(0,0%,8%)] hover:bg-[hsl(0,0%,15%)] text-[hsl(160,84%,44%)]", textColor: "text-foreground" },
-    { name: "Ola", colors: "bg-[hsl(142,30%,8%)] hover:bg-[hsl(142,20%,15%)] text-ola", textColor: "text-foreground" },
-    { name: "Rapido", colors: "bg-[hsl(45,30%,8%)] hover:bg-[hsl(45,20%,15%)] text-rapido", textColor: "text-foreground" },
+    { name: "Uber", colors: "bg-emerald-600 hover:bg-emerald-700 text-white", textColor: "text-white" },
+    { name: "Ola", colors: "bg-emerald-600 hover:bg-emerald-700 text-white", textColor: "text-white" },
+    { name: "Rapido", colors: "bg-emerald-600 hover:bg-emerald-700 text-white", textColor: "text-white" },
   ];
 
   return (
