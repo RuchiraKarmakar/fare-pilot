@@ -129,13 +129,7 @@ const RideCard = ({ ride, index, pickup, dropoff }: RideCardProps) => {
         </div>
 
         <motion.a
-          href={
-            ride.provider === "uber"
-              ? "https://m.uber.com"
-              : ride.provider === "ola"
-              ? "https://book.olacabs.com"
-              : "https://www.rapido.bike"
-          }
+          href={getBookingUrl(ride.provider, pickup, dropoff)}
           target="_blank"
           rel="noopener noreferrer"
           whileHover={{ scale: 1.02 }}
