@@ -20,13 +20,19 @@ const HeroSection = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.1 }}
-        className="text-4xl md:text-6xl lg:text-7xl font-display font-bold mb-4 leading-tight"
+        className="text-5xl md:text-7xl lg:text-8xl font-display font-bold mb-2 leading-tight"
       >
-        Find the{" "}
-        <span className="text-gradient-primary">cheapest ride</span>
-        <br />
-        in seconds
+        <span className="text-gradient-primary">RideWise</span>
       </motion.h1>
+
+      <motion.p
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.15 }}
+        className="text-xl md:text-2xl font-display font-semibold text-foreground mb-2"
+      >
+        Find the <span className="text-primary">cheapest ride</span> in seconds
+      </motion.p>
 
       <motion.p
         initial={{ opacity: 0, y: 20 }}
