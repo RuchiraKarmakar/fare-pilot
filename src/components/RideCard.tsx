@@ -41,9 +41,26 @@ const providerConfig = {
 interface RideCardProps {
   ride: RideOption;
   index: number;
+  pickup?: string;
+  dropoff?: string;
 }
 
-const RideCard = ({ ride, index }: RideCardProps) => {
+const getBookingUrl = (provider: string, pickup?: string, dropoff?: string) => {
+  const p = encodeURIComponent(pickup || "");
+  const d = encodeURIComponent(dropoff || "");
+  switch (provider) {
+    case "uber":
+      return `https://m.uber.com/ul/?action=setPickup&pickup[nickname]=${p}&dropoff[nickname]=${d}`;
+    case "ola":
+      return `https://book.olacabs.com/?pickup=${p}&drop=${d}`;
+    case "rapido":
+      return `https://play.google.com/store/apps/details?id=com.rapido.passenger`;
+    default:
+      return "#";
+  }
+};
+
+const RideCard = ({ ride, index, pickup, dropoff }: RideCardProps) => {
   const config = providerConfig[ride.provider];
 
   return (
@@ -112,13 +129,7 @@ const RideCard = ({ ride, index }: RideCardProps) => {
         </div>
 
         <motion.a
-          href={
-            ride.provider === "uber"
-              ? "https://m.uber.com"
-              : ride.provider === "ola"
-              ? "https://book.olacabs.com"
-              : "https://www.rapido.bike"
-          }
+          href={getBookingUrl(ride.provider, pickup, dropoff)}
           target="_blank"
           rel="noopener noreferrer"
           whileHover={{ scale: 1.02 }}
