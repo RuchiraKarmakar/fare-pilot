@@ -111,17 +111,26 @@ const RideCard = ({ ride, index }: RideCardProps) => {
           </div>
         </div>
 
-        <motion.button
+        <motion.a
+          href={
+            ride.provider === "uber"
+              ? "https://m.uber.com"
+              : ride.provider === "ola"
+              ? "https://book.olacabs.com"
+              : "https://www.rapido.bike"
+          }
+          target="_blank"
+          rel="noopener noreferrer"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          className={`mt-4 w-full py-3 rounded-xl font-display font-semibold text-sm transition-all ${
+          className={`mt-4 w-full py-3 rounded-xl font-display font-semibold text-sm transition-all text-center block ${
             ride.isBest
               ? "bg-primary text-primary-foreground shadow-glow-primary"
               : "bg-secondary text-foreground hover:bg-secondary/80"
           }`}
         >
           Book on {config.name}
-        </motion.button>
+        </motion.a>
       </div>
     </motion.div>
   );
