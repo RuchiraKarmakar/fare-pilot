@@ -41,6 +41,8 @@ const providerConfig = {
 interface RideCardProps {
   ride: RideOption;
   index: number;
+  pickup?: string;
+  dropoff?: string;
 }
 
 const RideCard = ({ ride, index }: RideCardProps) => {
