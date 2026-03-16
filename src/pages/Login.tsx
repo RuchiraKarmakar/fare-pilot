@@ -4,8 +4,24 @@ import { Mail, Phone, ArrowLeft, Zap, ChevronRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import ScrollingBackground from "@/components/ScrollingBackground";
 
 type AuthMethod = "select" | "email" | "phone" | "verify" | "register";
+
+const letterVariants = {
+  hidden: { opacity: 0, y: 40, rotateX: -90 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    rotateX: 0,
+    transition: {
+      delay: 0.3 + i * 0.08,
+      duration: 0.6,
+      type: "spring" as const,
+      stiffness: 120,
+    },
+  }),
+};
 
 const Login = () => {
   const [method, setMethod] = useState<AuthMethod>("select");
