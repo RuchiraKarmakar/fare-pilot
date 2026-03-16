@@ -10,7 +10,7 @@ const letterVariants = {
     transition: {
       delay: 0.3 + i * 0.08,
       duration: 0.6,
-      type: "spring",
+      type: "spring" as const,
       stiffness: 120,
     },
   }),
