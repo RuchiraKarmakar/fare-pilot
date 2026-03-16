@@ -1,22 +1,29 @@
 import { useState } from "react";
 import { MapPin, Navigation, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import TransportPreference, { type TransportMode } from "./TransportPreference";
+import LocationInput from "./LocationInput";
+import type { GeoLocation } from "@/hooks/useGeocode";
 
 interface SearchFormProps {
-  onSearch: (pickup: string, dropoff: string, mode: TransportMode) => void;
+  onSearch: (pickup: string, dropoff: string, mode: TransportMode, pickupLocation: GeoLocation, dropoffLocation: GeoLocation) => void;
 }
 
 const SearchForm = ({ onSearch }: SearchFormProps) => {
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [pickupLocation, setPickupLocation] = useState<GeoLocation | null>(null);
+  const [dropoffLocation, setDropoffLocation] = useState<GeoLocation | null>(null);
   const [mode, setMode] = useState<TransportMode>("any");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pickup.trim() && dropoff.trim()) {
-      onSearch(pickup, dropoff, mode);
+    if (!pickupLocation || !dropoffLocation) {
+      toast.error("Please select locations from the suggestions dropdown");
+      return;
     }
+    onSearch(pickup, dropoff, mode, pickupLocation, dropoffLocation);
   };
 
   return (
@@ -29,31 +36,23 @@ const SearchForm = ({ onSearch }: SearchFormProps) => {
     >
       <div className="bg-card rounded-2xl p-4 shadow-card border border-border">
         <div className="flex flex-col md:flex-row gap-2">
-          <div className="flex-1 relative">
-            <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-primary" />
-            <input
-              type="text"
-              value={pickup}
-              onChange={(e) => setPickup(e.target.value)}
-              placeholder="Pickup location"
-              className="w-full bg-secondary rounded-xl py-3.5 pl-12 pr-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body"
-            />
-          </div>
+          <LocationInput
+            value={pickup}
+            onChange={(val, loc) => { setPickup(val); if (loc) setPickupLocation(loc); }}
+            placeholder="Pickup location"
+            icon={<MapPin className="w-5 h-5 text-primary" />}
+          />
 
           <div className="hidden md:flex items-center justify-center">
             <ArrowRight className="w-5 h-5 text-muted-foreground" />
           </div>
 
-          <div className="flex-1 relative">
-            <Navigation className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-accent" />
-            <input
-              type="text"
-              value={dropoff}
-              onChange={(e) => setDropoff(e.target.value)}
-              placeholder="Drop-off location"
-              className="w-full bg-secondary rounded-xl py-3.5 pl-12 pr-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all font-body"
-            />
-          </div>
+          <LocationInput
+            value={dropoff}
+            onChange={(val, loc) => { setDropoff(val); if (loc) setDropoffLocation(loc); }}
+            placeholder="Drop-off location"
+            icon={<Navigation className="w-5 h-5 text-accent" />}
+          />
 
           <motion.button
             type="submit"

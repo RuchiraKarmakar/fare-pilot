@@ -1,35 +1,25 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { motion } from "framer-motion";
-import { MapPin, Navigation } from "lucide-react";
+import { fetchRoute, type RouteData } from "@/hooks/useOSRM";
+import type { GeoLocation } from "@/hooks/useGeocode";
 
 interface RouteMapProps {
-  pickup: string;
-  dropoff: string;
+  pickupLocation: GeoLocation;
+  dropoffLocation: GeoLocation;
 }
 
-// Generate deterministic pseudo-random coords from a string
-const stringToCoords = (str: string, baseLat: number, baseLng: number): [number, number] => {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
-  }
-  const latOffset = ((hash % 100) / 100) * 0.08 - 0.04;
-  const lngOffset = (((hash >> 8) % 100) / 100) * 0.08 - 0.04;
-  return [baseLat + latOffset, baseLng + lngOffset];
-};
-
-const RouteMap = ({ pickup, dropoff }: RouteMapProps) => {
+const RouteMap = ({ pickupLocation, dropoffLocation }: RouteMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
+  const [routeInfo, setRouteInfo] = useState<RouteData | null>(null);
 
   useEffect(() => {
     if (!mapRef.current) return;
 
-    // Bangalore center as base
-    const pickupCoords = stringToCoords(pickup, 12.9716, 77.5946);
-    const dropoffCoords = stringToCoords(dropoff, 12.9716, 77.5946);
+    const pickupCoords: [number, number] = [pickupLocation.lat, pickupLocation.lng];
+    const dropoffCoords: [number, number] = [dropoffLocation.lat, dropoffLocation.lng];
 
     if (mapInstance.current) {
       mapInstance.current.remove();
@@ -45,7 +35,6 @@ const RouteMap = ({ pickup, dropoff }: RouteMapProps) => {
       maxZoom: 19,
     }).addTo(map);
 
-    // Custom icons
     const pickupIcon = L.divIcon({
       className: "custom-marker",
       html: `<div style="width:32px;height:32px;border-radius:50%;background:hsl(160,84%,44%);display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px hsl(160,84%,44%,0.5)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="hsl(220,20%,4%)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`,
@@ -63,16 +52,29 @@ const RouteMap = ({ pickup, dropoff }: RouteMapProps) => {
     L.marker(pickupCoords, { icon: pickupIcon }).addTo(map);
     L.marker(dropoffCoords, { icon: dropoffIcon }).addTo(map);
 
-    // Draw route line
-    const midLat = (pickupCoords[0] + dropoffCoords[0]) / 2 + 0.008;
-    const midLng = (pickupCoords[1] + dropoffCoords[1]) / 2 - 0.005;
-    const routeLine = L.polyline(
-      [pickupCoords, [midLat, midLng], dropoffCoords],
-      { color: "hsl(160, 84%, 44%)", weight: 4, opacity: 0.8, dashArray: "8 8" }
-    ).addTo(map);
-
-    const bounds = L.latLngBounds([pickupCoords, dropoffCoords]);
-    map.fitBounds(bounds, { padding: [50, 50] });
+    // Fetch real route from OSRM
+    fetchRoute(pickupLocation, dropoffLocation).then((route) => {
+      if (route) {
+        setRouteInfo(route);
+        L.polyline(route.geometry, {
+          color: "hsl(160, 84%, 44%)",
+          weight: 4,
+          opacity: 0.8,
+        }).addTo(map);
+        const bounds = L.latLngBounds(route.geometry);
+        map.fitBounds(bounds, { padding: [50, 50] });
+      } else {
+        // Fallback straight line
+        L.polyline([pickupCoords, dropoffCoords], {
+          color: "hsl(160, 84%, 44%)",
+          weight: 4,
+          opacity: 0.8,
+          dashArray: "8 8",
+        }).addTo(map);
+        const bounds = L.latLngBounds([pickupCoords, dropoffCoords]);
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+    });
 
     return () => {
       if (mapInstance.current) {
@@ -80,7 +82,7 @@ const RouteMap = ({ pickup, dropoff }: RouteMapProps) => {
         mapInstance.current = null;
       }
     };
-  }, [pickup, dropoff]);
+  }, [pickupLocation, dropoffLocation]);
 
   return (
     <motion.div
@@ -92,6 +94,12 @@ const RouteMap = ({ pickup, dropoff }: RouteMapProps) => {
       <div className="bg-card px-4 py-3 flex items-center justify-between border-b border-border">
         <h3 className="font-display font-semibold text-foreground text-sm">Route Map</h3>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          {routeInfo && (
+            <>
+              <span>{(routeInfo.distance / 1000).toFixed(1)} km</span>
+              <span>{Math.round(routeInfo.duration / 60)} min</span>
+            </>
+          )}
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-primary" />
             Pickup

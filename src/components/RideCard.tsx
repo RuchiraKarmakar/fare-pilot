@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Clock, Route, IndianRupee, Star, Crown } from "lucide-react";
+import type { GeoLocation } from "@/hooks/useGeocode";
 
 export interface RideOption {
   id: string;
@@ -43,9 +44,30 @@ interface RideCardProps {
   index: number;
   pickup?: string;
   dropoff?: string;
+  pickupLocation?: GeoLocation;
+  dropoffLocation?: GeoLocation;
 }
 
-const getBookingUrl = (provider: string, pickup?: string, dropoff?: string) => {
+const getBookingUrl = (
+  provider: string,
+  pickup?: string,
+  dropoff?: string,
+  pickupLoc?: GeoLocation,
+  dropoffLoc?: GeoLocation
+) => {
+  if (pickupLoc && dropoffLoc) {
+    switch (provider) {
+      case "uber":
+        return `https://m.uber.com/ul/?action=setPickup&pickup[latitude]=${pickupLoc.lat}&pickup[longitude]=${pickupLoc.lng}&pickup[nickname]=${encodeURIComponent(pickupLoc.name)}&dropoff[latitude]=${dropoffLoc.lat}&dropoff[longitude]=${dropoffLoc.lng}&dropoff[nickname]=${encodeURIComponent(dropoffLoc.name)}`;
+      case "ola":
+        return `https://book.olacabs.com/?pickup_lat=${pickupLoc.lat}&pickup_lng=${pickupLoc.lng}&drop_lat=${dropoffLoc.lat}&drop_lng=${dropoffLoc.lng}`;
+      case "rapido":
+        return `https://play.google.com/store/apps/details?id=com.rapido.passenger`;
+      default:
+        return "#";
+    }
+  }
+  // Fallback with names only
   const p = encodeURIComponent(pickup || "");
   const d = encodeURIComponent(dropoff || "");
   switch (provider) {
@@ -60,7 +82,7 @@ const getBookingUrl = (provider: string, pickup?: string, dropoff?: string) => {
   }
 };
 
-const RideCard = ({ ride, index, pickup, dropoff }: RideCardProps) => {
+const RideCard = ({ ride, index, pickup, dropoff, pickupLocation, dropoffLocation }: RideCardProps) => {
   const config = providerConfig[ride.provider];
 
   return (
@@ -129,7 +151,7 @@ const RideCard = ({ ride, index, pickup, dropoff }: RideCardProps) => {
         </div>
 
         <motion.a
-          href={getBookingUrl(ride.provider, pickup, dropoff)}
+          href={getBookingUrl(ride.provider, pickup, dropoff, pickupLocation, dropoffLocation)}
           target="_blank"
           rel="noopener noreferrer"
           whileHover={{ scale: 1.02 }}
