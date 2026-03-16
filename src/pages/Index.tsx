@@ -4,6 +4,7 @@ import SearchForm from "@/components/SearchForm";
 import FeatureBadges from "@/components/FeatureBadges";
 import ComparisonResults from "@/components/ComparisonResults";
 import RouteMap from "@/components/RouteMap";
+import ScrollingBackground from "@/components/ScrollingBackground";
 import type { TransportMode } from "@/components/TransportPreference";
 
 const Index = () => {
@@ -14,24 +15,27 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 pt-24 pb-12">
-      <div className="max-w-6xl mx-auto">
-        <HeroSection />
-        <SearchForm onSearch={handleSearch} />
-        <FeatureBadges />
+    <>
+      <ScrollingBackground />
+      <div className="relative z-10 min-h-screen px-4 pt-24 pb-12">
+        <div className="max-w-6xl mx-auto">
+          <HeroSection />
+          <SearchForm onSearch={handleSearch} />
+          <FeatureBadges />
 
-        {searchData && (
-          <>
-            <RouteMap pickup={searchData.pickup} dropoff={searchData.dropoff} />
-            <ComparisonResults
-              pickup={searchData.pickup}
-              dropoff={searchData.dropoff}
-              preferredMode={searchData.mode}
-            />
-          </>
-        )}
+          {searchData && (
+            <>
+              <RouteMap pickup={searchData.pickup} dropoff={searchData.dropoff} />
+              <ComparisonResults
+                pickup={searchData.pickup}
+                dropoff={searchData.dropoff}
+                preferredMode={searchData.mode}
+              />
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
