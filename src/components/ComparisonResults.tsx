@@ -1,28 +1,39 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import RideCard, { type RideOption } from "./RideCard";
 import RideFilter, { type RideType } from "./RideFilter";
 import type { TransportMode } from "./TransportPreference";
+import type { GeoLocation } from "@/hooks/useGeocode";
+import { fetchRoute } from "@/hooks/useOSRM";
 
 interface ComparisonResultsProps {
   pickup: string;
   dropoff: string;
+  pickupLocation: GeoLocation;
+  dropoffLocation: GeoLocation;
   preferredMode?: TransportMode;
 }
 
-const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
-  const baseDistance = Math.floor(Math.random() * 15) + 5;
-  const baseDuration = Math.floor(baseDistance * 3.5);
+// Per-km rates in ₹
+const RATES: Record<string, { base: number; perKm: number }> = {
+  "uber-go": { base: 50, perKm: 14 },
+  "uber-auto": { base: 25, perKm: 9 },
+  "ola-mini": { base: 45, perKm: 13 },
+  "ola-auto": { base: 20, perKm: 8.5 },
+  "rapido-bike": { base: 15, perKm: 5 },
+  "rapido-auto": { base: 18, perKm: 8 },
+};
 
+const generateRides = (distKm: number, durationMin: number): RideOption[] => {
   const rides: RideOption[] = [
     {
       id: "uber-go",
       provider: "uber",
       type: "Go",
-      price: Math.floor(baseDistance * 14 + Math.random() * 40 + 60),
+      price: Math.round(RATES["uber-go"].base + RATES["uber-go"].perKm * distKm),
       eta: Math.floor(Math.random() * 6) + 3,
-      distance: `${baseDistance}.${Math.floor(Math.random() * 9)} km`,
-      duration: `${baseDuration} min`,
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${durationMin} min`,
       rating: 4.5,
       isBest: false,
     },
@@ -30,10 +41,10 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
       id: "uber-auto",
       provider: "uber",
       type: "Auto",
-      price: Math.floor(baseDistance * 9 + Math.random() * 20 + 30),
+      price: Math.round(RATES["uber-auto"].base + RATES["uber-auto"].perKm * distKm),
       eta: Math.floor(Math.random() * 4) + 2,
-      distance: `${baseDistance}.${Math.floor(Math.random() * 9)} km`,
-      duration: `${baseDuration + Math.floor(Math.random() * 5)} min`,
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${Math.round(durationMin * 1.1)} min`,
       rating: 4.3,
       isBest: false,
     },
@@ -41,10 +52,10 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
       id: "ola-mini",
       provider: "ola",
       type: "Mini",
-      price: Math.floor(baseDistance * 13 + Math.random() * 35 + 55),
+      price: Math.round(RATES["ola-mini"].base + RATES["ola-mini"].perKm * distKm),
       eta: Math.floor(Math.random() * 5) + 3,
-      distance: `${baseDistance}.${Math.floor(Math.random() * 9)} km`,
-      duration: `${baseDuration + Math.floor(Math.random() * 3)} min`,
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${durationMin} min`,
       rating: 4.4,
       isBest: false,
     },
@@ -52,10 +63,10 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
       id: "ola-auto",
       provider: "ola",
       type: "Auto",
-      price: Math.floor(baseDistance * 8.5 + Math.random() * 18 + 25),
+      price: Math.round(RATES["ola-auto"].base + RATES["ola-auto"].perKm * distKm),
       eta: Math.floor(Math.random() * 4) + 2,
-      distance: `${baseDistance}.${Math.floor(Math.random() * 9)} km`,
-      duration: `${baseDuration + Math.floor(Math.random() * 6)} min`,
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${Math.round(durationMin * 1.1)} min`,
       rating: 4.2,
       isBest: false,
     },
@@ -63,10 +74,10 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
       id: "rapido-bike",
       provider: "rapido",
       type: "Bike",
-      price: Math.floor(baseDistance * 5 + Math.random() * 15 + 15),
+      price: Math.round(RATES["rapido-bike"].base + RATES["rapido-bike"].perKm * distKm),
       eta: Math.floor(Math.random() * 3) + 1,
-      distance: `${baseDistance}.${Math.floor(Math.random() * 9)} km`,
-      duration: `${baseDuration - Math.floor(Math.random() * 5) - 3} min`,
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${Math.round(durationMin * 0.8)} min`,
       rating: 4.1,
       isBest: false,
     },
@@ -74,10 +85,10 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
       id: "rapido-auto",
       provider: "rapido",
       type: "Auto",
-      price: Math.floor(baseDistance * 8 + Math.random() * 15 + 20),
+      price: Math.round(RATES["rapido-auto"].base + RATES["rapido-auto"].perKm * distKm),
       eta: Math.floor(Math.random() * 5) + 2,
-      distance: `${baseDistance}.${Math.floor(Math.random() * 9)} km`,
-      duration: `${baseDuration + Math.floor(Math.random() * 4)} min`,
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${Math.round(durationMin * 1.05)} min`,
       rating: 4.0,
       isBest: false,
     },
@@ -85,7 +96,7 @@ const generateMockRides = (pickup: string, dropoff: string): RideOption[] => {
 
   rides.sort((a, b) => a.price - b.price);
   rides[0].isBest = true;
-  rides[0].savings = rides[1].price - rides[0].price;
+  if (rides.length > 1) rides[0].savings = rides[1].price - rides[0].price;
 
   return rides;
 };
@@ -97,10 +108,21 @@ const typeCategory = (type: string): RideType => {
   return "car";
 };
 
-const ComparisonResults = ({ pickup, dropoff, preferredMode }: ComparisonResultsProps) => {
+const ComparisonResults = ({ pickup, dropoff, pickupLocation, dropoffLocation, preferredMode }: ComparisonResultsProps) => {
   const initialFilter: RideType = preferredMode && preferredMode !== "any" ? preferredMode as RideType : "all";
   const [filter, setFilter] = useState<RideType>(initialFilter);
-  const allRides = useMemo(() => generateMockRides(pickup, dropoff), [pickup, dropoff]);
+  const [allRides, setAllRides] = useState<RideOption[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchRoute(pickupLocation, dropoffLocation).then((route) => {
+      const distKm = route ? route.distance / 1000 : 10;
+      const durationMin = route ? Math.round(route.duration / 60) : 30;
+      setAllRides(generateRides(distKm, durationMin));
+      setLoading(false);
+    });
+  }, [pickupLocation, dropoffLocation]);
 
   const filtered = useMemo(() => {
     const list = filter === "all" ? allRides : allRides.map(r => ({ ...r, isBest: false })).filter(r => typeCategory(r.type) === filter);
@@ -112,6 +134,14 @@ const ComparisonResults = ({ pickup, dropoff, preferredMode }: ComparisonResults
     }
     return list;
   }, [allRides, filter]);
+
+  if (loading) {
+    return (
+      <div className="mt-8 text-center py-12">
+        <p className="text-muted-foreground animate-pulse">Fetching real route data & prices...</p>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -134,7 +164,15 @@ const ComparisonResults = ({ pickup, dropoff, preferredMode }: ComparisonResults
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((ride, index) => (
-          <RideCard key={ride.id} ride={ride} index={index} pickup={pickup} dropoff={dropoff} />
+          <RideCard
+            key={ride.id}
+            ride={ride}
+            index={index}
+            pickup={pickup}
+            dropoff={dropoff}
+            pickupLocation={pickupLocation}
+            dropoffLocation={dropoffLocation}
+          />
         ))}
       </div>
 

@@ -6,12 +6,21 @@ import ComparisonResults from "@/components/ComparisonResults";
 import RouteMap from "@/components/RouteMap";
 import ScrollingBackground from "@/components/ScrollingBackground";
 import type { TransportMode } from "@/components/TransportPreference";
+import type { GeoLocation } from "@/hooks/useGeocode";
+
+interface SearchData {
+  pickup: string;
+  dropoff: string;
+  mode: TransportMode;
+  pickupLocation: GeoLocation;
+  dropoffLocation: GeoLocation;
+}
 
 const Index = () => {
-  const [searchData, setSearchData] = useState<{ pickup: string; dropoff: string; mode: TransportMode } | null>(null);
+  const [searchData, setSearchData] = useState<SearchData | null>(null);
 
-  const handleSearch = (pickup: string, dropoff: string, mode: TransportMode) => {
-    setSearchData({ pickup, dropoff, mode });
+  const handleSearch = (pickup: string, dropoff: string, mode: TransportMode, pickupLocation: GeoLocation, dropoffLocation: GeoLocation) => {
+    setSearchData({ pickup, dropoff, mode, pickupLocation, dropoffLocation });
   };
 
   return (
@@ -25,10 +34,15 @@ const Index = () => {
 
           {searchData && (
             <>
-              <RouteMap pickup={searchData.pickup} dropoff={searchData.dropoff} />
+              <RouteMap
+                pickupLocation={searchData.pickupLocation}
+                dropoffLocation={searchData.dropoffLocation}
+              />
               <ComparisonResults
                 pickup={searchData.pickup}
                 dropoff={searchData.dropoff}
+                pickupLocation={searchData.pickupLocation}
+                dropoffLocation={searchData.dropoffLocation}
                 preferredMode={searchData.mode}
               />
             </>
