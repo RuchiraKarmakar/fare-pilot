@@ -48,7 +48,7 @@ const ScrollingBackground = () => {
         ))}
       </div>
       {/* Overlay to make content readable */}
-      <div className="absolute inset-0 bg-background/80 dark:bg-background/85 backdrop-blur-[2px]" />
+      <div className="absolute inset-0 bg-background/70 dark:bg-background/75 backdrop-blur-[1px]" />
     </div>
   );
 };
