@@ -87,22 +87,36 @@ const Login = () => {
   ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <Zap className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-display font-bold text-2xl text-foreground">RideWise</span>
-          </Link>
-          <h1 className="text-3xl font-display font-bold text-foreground mb-2">Welcome back</h1>
-          <p className="text-muted-foreground">Sign in to compare rides and save money</p>
-        </div>
+    <>
+      <ScrollingBackground />
+      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-md"
+        >
+          <div className="text-center mb-8">
+            <Link to="/" className="inline-flex items-center gap-2 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                <Zap className="w-5 h-5 text-primary-foreground" />
+              </div>
+            </Link>
+            <h1 className="text-4xl md:text-5xl font-display font-bold mb-2 flex justify-center" style={{ perspective: "600px" }}>
+              {"RideWise".split("").map((letter, i) => (
+                <motion.span
+                  key={i}
+                  custom={i}
+                  variants={letterVariants}
+                  initial="hidden"
+                  animate="visible"
+                  className="text-gradient-primary inline-block"
+                >
+                  {letter}
+                </motion.span>
+              ))}
+            </h1>
+            <p className="text-muted-foreground">Sign in to compare rides and save money</p>
+          </div>
 
         <div className="bg-card rounded-2xl border border-border shadow-card p-6">
           <AnimatePresence mode="wait">
