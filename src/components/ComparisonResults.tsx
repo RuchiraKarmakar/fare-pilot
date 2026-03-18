@@ -5,6 +5,7 @@ import RideFilter, { type RideType } from "./RideFilter";
 import type { TransportMode } from "./TransportPreference";
 import type { GeoLocation } from "@/hooks/useGeocode";
 import { fetchRoute } from "@/hooks/useOSRM";
+import { toast } from "sonner";
 
 interface ComparisonResultsProps {
   pickup: string;
@@ -20,83 +21,115 @@ const RATES: Record<string, { base: number; perKm: number }> = {
   "uber-auto": { base: 25, perKm: 9 },
   "ola-mini": { base: 45, perKm: 13 },
   "ola-auto": { base: 20, perKm: 8.5 },
+  "ola-bike": { base: 15, perKm: 6 },
   "rapido-bike": { base: 15, perKm: 5 },
   "rapido-auto": { base: 18, perKm: 8 },
 };
 
-const generateRides = (distKm: number, durationMin: number): RideOption[] => {
-  const rides: RideOption[] = [
-    {
-      id: "uber-go",
-      provider: "uber",
-      type: "Go",
-      price: Math.round(RATES["uber-go"].base + RATES["uber-go"].perKm * distKm),
-      eta: Math.floor(Math.random() * 6) + 3,
-      distance: `${distKm.toFixed(1)} km`,
-      duration: `${durationMin} min`,
-      rating: 4.5,
-      isBest: false,
-    },
-    {
-      id: "uber-auto",
-      provider: "uber",
-      type: "Auto",
-      price: Math.round(RATES["uber-auto"].base + RATES["uber-auto"].perKm * distKm),
-      eta: Math.floor(Math.random() * 4) + 2,
-      distance: `${distKm.toFixed(1)} km`,
-      duration: `${Math.round(durationMin * 1.1)} min`,
-      rating: 4.3,
-      isBest: false,
-    },
-    {
-      id: "ola-mini",
-      provider: "ola",
-      type: "Mini",
-      price: Math.round(RATES["ola-mini"].base + RATES["ola-mini"].perKm * distKm),
-      eta: Math.floor(Math.random() * 5) + 3,
-      distance: `${distKm.toFixed(1)} km`,
-      duration: `${durationMin} min`,
-      rating: 4.4,
-      isBest: false,
-    },
-    {
-      id: "ola-auto",
-      provider: "ola",
-      type: "Auto",
-      price: Math.round(RATES["ola-auto"].base + RATES["ola-auto"].perKm * distKm),
-      eta: Math.floor(Math.random() * 4) + 2,
-      distance: `${distKm.toFixed(1)} km`,
-      duration: `${Math.round(durationMin * 1.1)} min`,
-      rating: 4.2,
-      isBest: false,
-    },
-    {
-      id: "rapido-bike",
-      provider: "rapido",
-      type: "Bike",
-      price: Math.round(RATES["rapido-bike"].base + RATES["rapido-bike"].perKm * distKm),
-      eta: Math.floor(Math.random() * 3) + 1,
-      distance: `${distKm.toFixed(1)} km`,
-      duration: `${Math.round(durationMin * 0.8)} min`,
-      rating: 4.1,
-      isBest: false,
-    },
-    {
-      id: "rapido-auto",
-      provider: "rapido",
-      type: "Auto",
-      price: Math.round(RATES["rapido-auto"].base + RATES["rapido-auto"].perKm * distKm),
-      eta: Math.floor(Math.random() * 5) + 2,
-      distance: `${distKm.toFixed(1)} km`,
-      duration: `${Math.round(durationMin * 1.05)} min`,
-      rating: 4.0,
-      isBest: false,
-    },
+// Which modes each provider supports
+const PROVIDER_MODES: Record<string, string[]> = {
+  rapido: ["bike", "auto"],
+  ola: ["bike", "auto", "car"],
+  uber: ["auto", "car"],
+};
+
+// Supported cities with bounding boxes [minLat, minLng, maxLat, maxLng]
+const SUPPORTED_CITIES = [
+  { name: "Bengaluru", bbox: [12.8, 77.4, 13.2, 77.8] },
+  { name: "Mumbai", bbox: [18.8, 72.7, 19.3, 73.0] },
+  { name: "Delhi NCR", bbox: [28.3, 76.8, 28.9, 77.5] },
+  { name: "Hyderabad", bbox: [17.2, 78.2, 17.6, 78.7] },
+  { name: "Chennai", bbox: [12.8, 80.0, 13.3, 80.4] },
+  { name: "Kolkata", bbox: [22.4, 88.2, 22.7, 88.5] },
+  { name: "Pune", bbox: [18.4, 73.7, 18.7, 74.0] },
+  { name: "Ahmedabad", bbox: [22.9, 72.4, 23.2, 72.7] },
+  { name: "Jaipur", bbox: [26.7, 75.6, 27.1, 76.0] },
+  { name: "Lucknow", bbox: [26.7, 80.8, 27.0, 81.1] },
+  { name: "Bhubaneswar", bbox: [20.2, 85.7, 20.4, 85.9] },
+  { name: "Chandigarh", bbox: [30.6, 76.7, 30.8, 76.9] },
+  { name: "Kochi", bbox: [9.8, 76.2, 10.1, 76.5] },
+  { name: "Indore", bbox: [22.6, 75.7, 22.9, 76.0] },
+  { name: "Guwahati", bbox: [26.1, 91.5, 26.3, 91.9] },
+];
+
+const isInSupportedCity = (loc: GeoLocation): string | null => {
+  for (const city of SUPPORTED_CITIES) {
+    if (
+      loc.lat > city.bbox[0] && loc.lat < city.bbox[2] &&
+      loc.lng > city.bbox[1] && loc.lng < city.bbox[3]
+    ) return city.name;
+  }
+  return null;
+};
+
+const getPeakMultiplier = (): number => {
+  const hour = new Date().getHours();
+  if ((hour >= 8 && hour <= 10) || (hour >= 17 && hour <= 20)) return 1.4;
+  if ((hour >= 22 || hour <= 5)) return 0.9;
+  return 1.0;
+};
+
+const isSurge = (provider: string, price: number, distKm: number): boolean => {
+  const baseRates: Record<string, number> = { ola: 12, uber: 14, rapido: 7 };
+  const expected = (baseRates[provider] || 12) * distKm;
+  return price > expected * 1.5;
+};
+
+const generateRides = (distKm: number, durationMin: number, mode: TransportMode): RideOption[] => {
+  const peakMult = getPeakMultiplier();
+  const hour = new Date().getHours();
+  const isPeak = (hour >= 8 && hour <= 10) || (hour >= 17 && hour <= 20);
+
+  const allRides: { id: string; provider: "uber" | "ola" | "rapido"; type: string; rateKey: string; durationMult: number }[] = [
+    { id: "uber-go", provider: "uber", type: "Go", rateKey: "uber-go", durationMult: 1.0 },
+    { id: "uber-auto", provider: "uber", type: "Auto", rateKey: "uber-auto", durationMult: 1.1 },
+    { id: "ola-mini", provider: "ola", type: "Mini", rateKey: "ola-mini", durationMult: 1.0 },
+    { id: "ola-auto", provider: "ola", type: "Auto", rateKey: "ola-auto", durationMult: 1.1 },
+    { id: "ola-bike", provider: "ola", type: "Bike", rateKey: "ola-bike", durationMult: 0.85 },
+    { id: "rapido-bike", provider: "rapido", type: "Bike", rateKey: "rapido-bike", durationMult: 0.8 },
+    { id: "rapido-auto", provider: "rapido", type: "Auto", rateKey: "rapido-auto", durationMult: 1.05 },
   ];
 
+  // Filter by mode preference using PROVIDER_MODES
+  const typeCategory = (type: string): string => {
+    const t = type.toLowerCase();
+    if (t === "bike") return "bike";
+    if (t === "auto") return "auto";
+    return "car";
+  };
+
+  const filtered = allRides.filter(r => {
+    if (mode === "any") return true;
+    const cat = typeCategory(r.type);
+    return cat === mode;
+  });
+
+  const rides: RideOption[] = filtered.map(r => {
+    const rate = RATES[r.rateKey];
+    const basePrice = Math.round(rate.base + rate.perKm * distKm);
+    const price = isPeak ? Math.round(basePrice * (1 + Math.random() * 0.3)) : basePrice;
+    const eta = Math.round(durationMin * r.durationMult * peakMult);
+    const surging = isSurge(r.provider, price, distKm);
+
+    return {
+      id: r.id,
+      provider: r.provider,
+      type: r.type,
+      price,
+      eta: Math.max(eta, 1),
+      distance: `${distKm.toFixed(1)} km`,
+      duration: `${Math.round(durationMin * r.durationMult)} min`,
+      rating: +(4.0 + Math.random() * 0.5).toFixed(1),
+      isBest: false,
+      surge: surging,
+    };
+  });
+
   rides.sort((a, b) => a.price - b.price);
-  rides[0].isBest = true;
-  if (rides.length > 1) rides[0].savings = rides[1].price - rides[0].price;
+  if (rides.length > 0) {
+    rides[0].isBest = true;
+    if (rides.length > 1) rides[0].savings = rides[1].price - rides[0].price;
+  }
 
   return rides;
 };
@@ -113,21 +146,42 @@ const ComparisonResults = ({ pickup, dropoff, pickupLocation, dropoffLocation, p
   const [filter, setFilter] = useState<RideType>(initialFilter);
   const [allRides, setAllRides] = useState<RideOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unsupportedCity, setUnsupportedCity] = useState(false);
 
   useEffect(() => {
     setLoading(true);
+    setUnsupportedCity(false);
+
+    // Check supported cities
+    const pickupCity = isInSupportedCity(pickupLocation);
+    const dropoffCity = isInSupportedCity(dropoffLocation);
+    if (!pickupCity && !dropoffCity) {
+      setUnsupportedCity(true);
+      setAllRides([]);
+      setLoading(false);
+      toast.error("Ride services may not be available in this area. We currently support major Indian cities.");
+      return;
+    }
+
     fetchRoute(pickupLocation, dropoffLocation).then((route) => {
-      const distKm = route ? route.distance / 1000 : 10;
-      const durationMin = route ? Math.round(route.duration / 60) : 30;
-      setAllRides(generateRides(distKm, durationMin));
+      if (!route) {
+        toast.error("Could not find a route between these locations. Try different addresses.");
+        setAllRides([]);
+        setLoading(false);
+        return;
+      }
+      const distKm = route.distance / 1000;
+      const durationMin = Math.round(route.duration / 60);
+      setAllRides(generateRides(distKm, durationMin, preferredMode || "any"));
       setLoading(false);
     });
-  }, [pickupLocation, dropoffLocation]);
+  }, [pickupLocation, dropoffLocation, preferredMode]);
 
   const filtered = useMemo(() => {
-    const list = filter === "all" ? allRides : allRides.map(r => ({ ...r, isBest: false })).filter(r => typeCategory(r.type) === filter);
+    const list = filter === "all" ? allRides : allRides.filter(r => typeCategory(r.type) === filter);
     if (list.length > 0) {
-      const sorted = [...list].sort((a, b) => a.price - b.price);
+      const sorted = [...list].map(r => ({ ...r, isBest: false }));
+      sorted.sort((a, b) => a.price - b.price);
       sorted[0].isBest = true;
       if (sorted.length > 1) sorted[0].savings = sorted[1].price - sorted[0].price;
       return sorted;
@@ -139,6 +193,15 @@ const ComparisonResults = ({ pickup, dropoff, pickupLocation, dropoffLocation, p
     return (
       <div className="mt-8 text-center py-12">
         <p className="text-muted-foreground animate-pulse">Fetching real route data & prices...</p>
+      </div>
+    );
+  }
+
+  if (unsupportedCity) {
+    return (
+      <div className="mt-8 text-center py-12">
+        <p className="text-lg font-display font-semibold text-foreground mb-2">Service not available here</p>
+        <p className="text-muted-foreground">Uber, Ola, and Rapido may not operate in this area. Try a major Indian city like Bengaluru, Mumbai, Delhi, or Hyderabad.</p>
       </div>
     );
   }
