@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Navigation, ArrowRight } from "lucide-react";
+import { MapPin, Navigation, ArrowRight, ArrowLeftRight, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import TransportPreference, { type TransportMode } from "./TransportPreference";
@@ -8,14 +8,24 @@ import type { GeoLocation } from "@/hooks/useGeocode";
 
 interface SearchFormProps {
   onSearch: (pickup: string, dropoff: string, mode: TransportMode, pickupLocation: GeoLocation, dropoffLocation: GeoLocation) => void;
+  loading?: boolean;
 }
 
-const SearchForm = ({ onSearch }: SearchFormProps) => {
+const SearchForm = ({ onSearch, loading }: SearchFormProps) => {
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
   const [pickupLocation, setPickupLocation] = useState<GeoLocation | null>(null);
   const [dropoffLocation, setDropoffLocation] = useState<GeoLocation | null>(null);
   const [mode, setMode] = useState<TransportMode>("any");
+
+  const swapLocations = () => {
+    const tmpVal = pickup;
+    const tmpLoc = pickupLocation;
+    setPickup(dropoff);
+    setPickupLocation(dropoffLocation);
+    setDropoff(tmpVal);
+    setDropoffLocation(tmpLoc);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,9 +53,23 @@ const SearchForm = ({ onSearch }: SearchFormProps) => {
             icon={<MapPin className="w-5 h-5 text-primary" />}
           />
 
-          <div className="hidden md:flex items-center justify-center">
-            <ArrowRight className="w-5 h-5 text-muted-foreground" />
-          </div>
+          <button
+            type="button"
+            onClick={swapLocations}
+            className="hidden md:flex items-center justify-center hover:bg-secondary/80 rounded-lg p-1 transition-colors"
+            title="Swap locations"
+          >
+            <ArrowLeftRight className="w-5 h-5 text-muted-foreground" />
+          </button>
+
+          <button
+            type="button"
+            onClick={swapLocations}
+            className="md:hidden flex items-center justify-center py-1 hover:bg-secondary/80 rounded-lg transition-colors"
+          >
+            <ArrowLeftRight className="w-4 h-4 text-muted-foreground mr-1" />
+            <span className="text-xs text-muted-foreground">Swap</span>
+          </button>
 
           <LocationInput
             value={dropoff}
@@ -56,11 +80,19 @@ const SearchForm = ({ onSearch }: SearchFormProps) => {
 
           <motion.button
             type="submit"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="bg-primary text-primary-foreground font-display font-semibold px-8 py-3.5 rounded-xl hover:brightness-110 transition-all shadow-glow-primary"
+            disabled={loading}
+            whileHover={{ scale: loading ? 1 : 1.02 }}
+            whileTap={{ scale: loading ? 1 : 0.98 }}
+            className="bg-primary text-primary-foreground font-display font-semibold px-8 py-3.5 rounded-xl hover:brightness-110 transition-all shadow-glow-primary disabled:opacity-70 flex items-center justify-center gap-2"
           >
-            Compare
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Comparing...
+              </>
+            ) : (
+              "Compare"
+            )}
           </motion.button>
         </div>
 

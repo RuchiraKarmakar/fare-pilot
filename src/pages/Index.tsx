@@ -18,9 +18,13 @@ interface SearchData {
 
 const Index = () => {
   const [searchData, setSearchData] = useState<SearchData | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const handleSearch = (pickup: string, dropoff: string, mode: TransportMode, pickupLocation: GeoLocation, dropoffLocation: GeoLocation) => {
+    setLoading(true);
+    // Brief delay to show loading state, then render results (which fetch route internally)
     setSearchData({ pickup, dropoff, mode, pickupLocation, dropoffLocation });
+    setTimeout(() => setLoading(false), 500);
   };
 
   return (
@@ -29,7 +33,7 @@ const Index = () => {
       <div className="relative z-10 min-h-screen px-4 pt-24 pb-12">
         <div className="max-w-6xl mx-auto">
           <HeroSection />
-          <SearchForm onSearch={handleSearch} />
+          <SearchForm onSearch={handleSearch} loading={loading} />
           <FeatureBadges />
 
           {searchData && (

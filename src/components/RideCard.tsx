@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Clock, Route, IndianRupee, Star, Crown } from "lucide-react";
+import { Clock, Route, IndianRupee, Star, Crown, AlertTriangle } from "lucide-react";
 import type { GeoLocation } from "@/hooks/useGeocode";
 
 export interface RideOption {
@@ -13,6 +13,7 @@ export interface RideOption {
   rating: number;
   isBest: boolean;
   savings?: number;
+  surge?: boolean;
 }
 
 const providerConfig = {
@@ -67,7 +68,6 @@ const getBookingUrl = (
         return "#";
     }
   }
-  // Fallback with names only
   const p = encodeURIComponent(pickup || "");
   const d = encodeURIComponent(dropoff || "");
   switch (provider) {
@@ -115,6 +115,12 @@ const RideCard = ({ ride, index, pickup, dropoff, pickupLocation, dropoffLocatio
               <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${config.badgeClass}`}>
                 {ride.type}
               </span>
+              {ride.surge && (
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Surge
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-1 text-muted-foreground">
               <Star className="w-3.5 h-3.5 fill-accent text-accent" />
