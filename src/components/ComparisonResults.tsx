@@ -35,21 +35,64 @@ const PROVIDER_MODES: Record<string, string[]> = {
 
 // Supported cities with bounding boxes [minLat, minLng, maxLat, maxLng]
 const SUPPORTED_CITIES = [
-  { name: "Bengaluru", bbox: [12.8, 77.4, 13.2, 77.8] },
-  { name: "Mumbai", bbox: [18.8, 72.7, 19.3, 73.0] },
-  { name: "Delhi NCR", bbox: [28.3, 76.8, 28.9, 77.5] },
-  { name: "Hyderabad", bbox: [17.2, 78.2, 17.6, 78.7] },
-  { name: "Chennai", bbox: [12.8, 80.0, 13.3, 80.4] },
-  { name: "Kolkata", bbox: [22.4, 88.2, 22.7, 88.5] },
-  { name: "Pune", bbox: [18.4, 73.7, 18.7, 74.0] },
-  { name: "Ahmedabad", bbox: [22.9, 72.4, 23.2, 72.7] },
-  { name: "Jaipur", bbox: [26.7, 75.6, 27.1, 76.0] },
-  { name: "Lucknow", bbox: [26.7, 80.8, 27.0, 81.1] },
-  { name: "Bhubaneswar", bbox: [20.2, 85.7, 20.4, 85.9] },
-  { name: "Chandigarh", bbox: [30.6, 76.7, 30.8, 76.9] },
-  { name: "Kochi", bbox: [9.8, 76.2, 10.1, 76.5] },
-  { name: "Indore", bbox: [22.6, 75.7, 22.9, 76.0] },
-  { name: "Guwahati", bbox: [26.1, 91.5, 26.3, 91.9] },
+  // Metros
+  { name: "Bengaluru", bbox: [12.7, 77.3, 13.3, 77.9] },
+  { name: "Mumbai", bbox: [18.8, 72.7, 19.4, 73.1] },
+  { name: "Delhi NCR", bbox: [28.2, 76.7, 29.0, 77.6] },
+  { name: "Hyderabad", bbox: [17.1, 78.1, 17.7, 78.8] },
+  { name: "Chennai", bbox: [12.7, 79.9, 13.4, 80.5] },
+  { name: "Kolkata", bbox: [22.3, 88.1, 22.8, 88.6] },
+  // Tier 1
+  { name: "Pune", bbox: [18.3, 73.6, 18.8, 74.1] },
+  { name: "Ahmedabad", bbox: [22.8, 72.3, 23.3, 72.8] },
+  { name: "Jaipur", bbox: [26.6, 75.5, 27.2, 76.1] },
+  { name: "Lucknow", bbox: [26.6, 80.7, 27.1, 81.2] },
+  { name: "Chandigarh", bbox: [30.5, 76.6, 30.9, 77.0] },
+  { name: "Kochi", bbox: [9.7, 76.1, 10.2, 76.6] },
+  { name: "Indore", bbox: [22.5, 75.6, 23.0, 76.1] },
+  { name: "Guwahati", bbox: [26.0, 91.4, 26.4, 92.0] },
+  { name: "Bhubaneswar", bbox: [20.1, 85.5, 20.5, 86.0] },
+  // Tier 2
+  { name: "Nagpur", bbox: [21.0, 78.9, 21.3, 79.2] },
+  { name: "Visakhapatnam", bbox: [17.6, 83.1, 17.9, 83.5] },
+  { name: "Coimbatore", bbox: [10.9, 76.8, 11.2, 77.1] },
+  { name: "Thiruvananthapuram", bbox: [8.3, 76.8, 8.7, 77.1] },
+  { name: "Vadodara", bbox: [22.2, 73.0, 22.5, 73.4] },
+  { name: "Surat", bbox: [21.0, 72.7, 21.4, 73.0] },
+  { name: "Bhopal", bbox: [23.1, 77.2, 23.4, 77.6] },
+  { name: "Patna", bbox: [25.5, 84.9, 25.8, 85.3] },
+  { name: "Mysuru", bbox: [12.2, 76.5, 12.5, 76.8] },
+  { name: "Mangaluru", bbox: [12.8, 74.7, 13.1, 75.0] },
+  { name: "Ranchi", bbox: [23.2, 85.2, 23.5, 85.5] },
+  { name: "Raipur", bbox: [21.1, 81.5, 21.4, 81.8] },
+  { name: "Dehradun", bbox: [30.2, 77.9, 30.5, 78.2] },
+  { name: "Agra", bbox: [27.0, 77.8, 27.3, 78.2] },
+  { name: "Varanasi", bbox: [25.2, 82.8, 25.5, 83.2] },
+  { name: "Amritsar", bbox: [31.5, 74.7, 31.8, 75.0] },
+  { name: "Jodhpur", bbox: [26.2, 72.9, 26.5, 73.2] },
+  { name: "Udaipur", bbox: [24.4, 73.5, 24.8, 73.9] },
+  { name: "Goa", bbox: [15.2, 73.7, 15.7, 74.2] },
+  { name: "Vijayawada", bbox: [16.4, 80.5, 16.7, 80.8] },
+  { name: "Madurai", bbox: [9.8, 78.0, 10.1, 78.3] },
+  { name: "Tiruchirappalli", bbox: [10.7, 78.6, 11.0, 78.9] },
+  { name: "Kanpur", bbox: [26.3, 80.2, 26.6, 80.5] },
+  { name: "Nashik", bbox: [19.8, 73.6, 20.2, 74.0] },
+  { name: "Aurangabad", bbox: [19.7, 75.2, 20.1, 75.6] },
+  { name: "Rajkot", bbox: [22.2, 70.6, 22.5, 71.0] },
+  // Tier 3
+  { name: "Hubli-Dharwad", bbox: [15.2, 74.9, 15.6, 75.3] },
+  { name: "Cuttack", bbox: [20.3, 85.7, 20.6, 86.0] },
+  { name: "Jammu", bbox: [32.6, 74.7, 32.9, 75.0] },
+  { name: "Gwalior", bbox: [26.1, 78.0, 26.4, 78.3] },
+  { name: "Jalandhar", bbox: [31.2, 75.4, 31.5, 75.7] },
+  { name: "Meerut", bbox: [28.9, 77.6, 29.1, 77.9] },
+  { name: "Noida", bbox: [28.4, 77.2, 28.7, 77.6] },
+  { name: "Gurugram", bbox: [28.3, 76.9, 28.6, 77.2] },
+  { name: "Faridabad", bbox: [28.3, 77.2, 28.5, 77.5] },
+  { name: "Ghaziabad", bbox: [28.5, 77.3, 28.8, 77.6] },
+  { name: "Navi Mumbai", bbox: [18.9, 72.9, 19.2, 73.2] },
+  { name: "Thane", bbox: [19.1, 72.9, 19.4, 73.2] },
+  { name: "Howrah", bbox: [22.4, 88.2, 22.7, 88.5] },
 ];
 
 const isInSupportedCity = (loc: GeoLocation): string | null => {
@@ -58,6 +101,10 @@ const isInSupportedCity = (loc: GeoLocation): string | null => {
       loc.lat > city.bbox[0] && loc.lat < city.bbox[2] &&
       loc.lng > city.bbox[1] && loc.lng < city.bbox[3]
     ) return city.name;
+  }
+  // Fallback: if within India's bounds, allow it
+  if (loc.lat > 6 && loc.lat < 37 && loc.lng > 68 && loc.lng < 98) {
+    return "India";
   }
   return null;
 };
