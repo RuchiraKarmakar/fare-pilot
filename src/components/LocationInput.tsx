@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useGeocode, type GeocodeSuggestion } from "@/hooks/useGeocode";
+import { useLocationSearch, type PlaceSuggestion } from "@/hooks/useLocationSearch";
 import type { GeoLocation } from "@/hooks/useGeocode";
 import { MapPin } from "lucide-react";
 
@@ -10,37 +10,27 @@ interface LocationInputProps {
   icon: React.ReactNode;
 }
 
-function formatSuggestion(s: GeocodeSuggestion): { primary: string; secondary: string } {
-  const parts = s.display_name.split(",").map((p) => p.trim());
-  const primary = parts.slice(0, 2).join(", ");
-  const secondary = parts.slice(2, 5).join(", ");
-  return { primary, secondary };
-}
-
 const LocationInput = ({ value, onChange, placeholder, icon }: LocationInputProps) => {
-  const { suggestions, loading, search, clearSuggestions } = useGeocode();
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const { suggestions, loading, search, clear } = useLocationSearch();
+  const [showDropdown, setShowDropdown] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleInputChange = (text: string) => {
     onChange(text, null);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => search(text), 400);
-    setShowSuggestions(true);
+    search(text);
+    setShowDropdown(true);
   };
 
-  const handleSelect = (s: GeocodeSuggestion) => {
-    const shortName = s.display_name.split(",").slice(0, 3).join(",").trim();
-    onChange(shortName, { lat: +s.lat, lng: +s.lon, name: shortName });
-    clearSuggestions();
-    setShowSuggestions(false);
+  const handleSelect = (s: PlaceSuggestion) => {
+    onChange(s.name, { lat: s.lat, lng: s.lng, name: s.name });
+    clear();
+    setShowDropdown(false);
   };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setShowSuggestions(false);
+        setShowDropdown(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -54,14 +44,16 @@ const LocationInput = ({ value, onChange, placeholder, icon }: LocationInputProp
         type="text"
         value={value}
         onChange={(e) => handleInputChange(e.target.value)}
-        onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+        onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
         placeholder={placeholder}
         className="w-full bg-secondary rounded-xl py-3.5 pl-12 pr-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body"
       />
-      {showSuggestions && suggestions.length > 0 && (
+      {showDropdown && suggestions.length > 0 && (
         <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-card border border-border rounded-xl shadow-card overflow-hidden max-h-72 overflow-y-auto">
           {suggestions.map((s, i) => {
-            const { primary, secondary } = formatSuggestion(s);
+            const parts = s.displayName.split(",").map((p) => p.trim());
+            const primary = parts.slice(0, 2).join(", ");
+            const secondary = parts.slice(2, 5).join(", ");
             return (
               <button
                 key={i}
@@ -79,7 +71,7 @@ const LocationInput = ({ value, onChange, placeholder, icon }: LocationInputProp
           })}
         </div>
       )}
-      {showSuggestions && loading && suggestions.length === 0 && (
+      {showDropdown && loading && suggestions.length === 0 && (
         <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-card border border-border rounded-xl shadow-card p-3 text-sm text-muted-foreground text-center">
           Searching...
         </div>
