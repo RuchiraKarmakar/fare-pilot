@@ -1,5 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 
+const MAPBOX_TOKEN = "pk.eyJ1IjoicnVoaTEyMyIsImEiOiJjbW84dmxkYzgwMnJ5MnBzOGNlNmFqcDBxIn0.JIN7J8r7jo8bNOvI6evzRg";
+
+// Default bias: Bhubaneswar, Odisha
+const DEFAULT_PROXIMITY = { lat: 20.2961, lng: 85.8245 };
+
 export interface PlaceSuggestion {
   name: string;
   displayName: string;
@@ -7,29 +12,35 @@ export interface PlaceSuggestion {
   lng: number;
 }
 
-interface UserCoords {
-  lat: number;
-  lng: number;
-}
+export const POPULAR_BHUBANESWAR: PlaceSuggestion[] = [
+  { name: "Bhubaneswar Railway Station", displayName: "Bhubaneswar Railway Station, Bhubaneswar, Odisha", lat: 20.2706, lng: 85.8399 },
+  { name: "Biju Patnaik Airport", displayName: "Biju Patnaik International Airport, Bhubaneswar", lat: 20.2444, lng: 85.8178 },
+  { name: "Patia", displayName: "Patia, Bhubaneswar, Odisha", lat: 20.3559, lng: 85.8189 },
+  { name: "Saheed Nagar", displayName: "Saheed Nagar, Bhubaneswar, Odisha", lat: 20.2862, lng: 85.8467 },
+  { name: "Jaydev Vihar", displayName: "Jaydev Vihar, Bhubaneswar, Odisha", lat: 20.2965, lng: 85.8147 },
+  { name: "Nayapalli", displayName: "Nayapalli, Bhubaneswar, Odisha", lat: 20.3013, lng: 85.8015 },
+  { name: "Rasulgarh", displayName: "Rasulgarh, Bhubaneswar, Odisha", lat: 20.2950, lng: 85.8650 },
+  { name: "Kalinga Stadium", displayName: "Kalinga Stadium, Bhubaneswar, Odisha", lat: 20.2867, lng: 85.8194 },
+  { name: "AIIMS Bhubaneswar", displayName: "AIIMS Bhubaneswar, Sijua, Odisha", lat: 20.2359, lng: 85.7747 },
+  { name: "Infocity", displayName: "Infocity, Chandrasekharpur, Bhubaneswar", lat: 20.3390, lng: 85.8086 },
+];
 
-let cachedCoords: UserCoords | null = null;
-let coordsRequested = false;
+let cachedProximity = { ...DEFAULT_PROXIMITY };
+let geoRequested = false;
 
-function requestCoords() {
-  if (coordsRequested) return;
-  coordsRequested = true;
+function requestGeo() {
+  if (geoRequested) return;
+  geoRequested = true;
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        cachedCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        cachedProximity = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       },
       () => {},
       { timeout: 5000, maximumAge: 300000 }
     );
   }
 }
-
-let lastRequestTime = 0;
 
 export const useLocationSearch = () => {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -38,13 +49,13 @@ export const useLocationSearch = () => {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
-    requestCoords();
+    requestGeo();
   }, []);
 
   const search = useCallback((query: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (query.length < 3) {
+    if (query.length < 2) {
       setSuggestions([]);
       return;
     }
@@ -54,37 +65,20 @@ export const useLocationSearch = () => {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      // Enforce 1 req/sec rate limit
-      const now = Date.now();
-      const wait = Math.max(0, 1000 - (now - lastRequestTime));
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-
       setLoading(true);
       try {
-        let url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&countrycodes=in&format=json&limit=8&addressdetails=1`;
+        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=in&limit=8&proximity=${cachedProximity.lng},${cachedProximity.lat}&types=place,locality,neighborhood,address,poi`;
 
-        if (cachedCoords) {
-          const { lat, lng } = cachedCoords;
-          url += `&viewbox=${lng - 0.5},${lat + 0.5},${lng + 0.5},${lat - 0.5}&bounded=0`;
-        }
-
-        lastRequestTime = Date.now();
-        const res = await fetch(url, {
-          signal: controller.signal,
-          headers: {
-            "Accept-Language": "en",
-            "User-Agent": "RideWise/1.0",
-          },
-        });
+        const res = await fetch(url, { signal: controller.signal });
         const data = await res.json();
 
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && data.features) {
           setSuggestions(
-            data.map((item: any) => ({
-              name: item.display_name.split(",").slice(0, 3).join(", ").trim(),
-              displayName: item.display_name,
-              lat: parseFloat(item.lat),
-              lng: parseFloat(item.lon),
+            data.features.map((f: any) => ({
+              name: f.text || f.place_name.split(",")[0],
+              displayName: f.place_name,
+              lat: f.center[1],
+              lng: f.center[0],
             }))
           );
         }
@@ -99,3 +93,5 @@ export const useLocationSearch = () => {
 
   return { suggestions, loading, search, clear };
 };
+
+export { MAPBOX_TOKEN };

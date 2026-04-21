@@ -1,4 +1,5 @@
 import type { GeoLocation } from "./useGeocode";
+import { MAPBOX_TOKEN } from "./useLocationSearch";
 
 export interface RouteData {
   distance: number; // meters
@@ -12,7 +13,7 @@ export const fetchRoute = async (
 ): Promise<RouteData | null> => {
   try {
     const res = await fetch(
-      `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}?overview=full&geometries=geojson`
+      `https://api.mapbox.com/directions/v5/mapbox/driving/${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}?overview=full&geometries=geojson&access_token=${MAPBOX_TOKEN}`
     );
     const data = await res.json();
     if (!data.routes || data.routes.length === 0) return null;
