@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { MapPin, Navigation, ArrowRight, ArrowLeftRight, Loader2 } from "lucide-react";
+import { MapPin, Navigation, ArrowLeftRight, Loader2, LocateFixed } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import TransportPreference, { type TransportMode } from "./TransportPreference";
 import LocationInput from "./LocationInput";
 import type { GeoLocation } from "@/hooks/useGeocode";
+import { MAPBOX_TOKEN } from "@/hooks/useLocationSearch";
 
 interface SearchFormProps {
   onSearch: (pickup: string, dropoff: string, mode: TransportMode, pickupLocation: GeoLocation, dropoffLocation: GeoLocation) => void;
@@ -17,6 +18,43 @@ const SearchForm = ({ onSearch, loading }: SearchFormProps) => {
   const [pickupLocation, setPickupLocation] = useState<GeoLocation | null>(null);
   const [dropoffLocation, setDropoffLocation] = useState<GeoLocation | null>(null);
   const [mode, setMode] = useState<TransportMode>("any");
+  const [locating, setLocating] = useState(false);
+
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const res = await fetch(
+            `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?access_token=${MAPBOX_TOKEN}&types=address,poi,neighborhood,locality&limit=1`
+          );
+          const data = await res.json();
+          if (data.features && data.features.length > 0) {
+            const f = data.features[0];
+            const name = f.text || f.place_name.split(",")[0];
+            setPickup(name);
+            setPickupLocation({ lat: latitude, lng: longitude, name });
+            toast.success("Current location detected");
+          } else {
+            toast.error("Could not determine your address");
+          }
+        } catch {
+          toast.error("Failed to reverse geocode your location");
+        }
+        setLocating(false);
+      },
+      () => {
+        toast.error("Location access denied. Please enable location permissions.");
+        setLocating(false);
+      },
+      { timeout: 10000, maximumAge: 60000 }
+    );
+  };
 
   const swapLocations = () => {
     const tmpVal = pickup;
@@ -46,12 +84,23 @@ const SearchForm = ({ onSearch, loading }: SearchFormProps) => {
     >
       <div className="bg-card rounded-2xl p-4 shadow-card border border-border">
         <div className="flex flex-col md:flex-row gap-2">
-          <LocationInput
-            value={pickup}
-            onChange={(val, loc) => { setPickup(val); if (loc) setPickupLocation(loc); }}
-            placeholder="Pickup location"
-            icon={<MapPin className="w-5 h-5 text-primary" />}
-          />
+          <div className="flex-1 flex gap-1.5 items-center">
+            <LocationInput
+              value={pickup}
+              onChange={(val, loc) => { setPickup(val); if (loc) setPickupLocation(loc); }}
+              placeholder="Pickup location"
+              icon={<MapPin className="w-5 h-5 text-primary" />}
+            />
+            <button
+              type="button"
+              onClick={useCurrentLocation}
+              disabled={locating}
+              title="Use my current location"
+              className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 hover:bg-primary/20 text-primary transition-colors disabled:opacity-50"
+            >
+              <LocateFixed className={`w-5 h-5 ${locating ? "animate-pulse" : ""}`} />
+            </button>
+          </div>
 
           <button
             type="button"
