@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Clock, Route, IndianRupee, Star, Crown, AlertTriangle } from "lucide-react";
+import { Clock, Route, IndianRupee, Star, Crown, AlertTriangle, ExternalLink } from "lucide-react";
 import type { GeoLocation } from "@/hooks/useGeocode";
 
 export interface RideOption {
@@ -138,18 +138,18 @@ const RideCard = ({ ride, index, pickup, dropoff, pickupLocation, dropoffLocatio
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="bg-secondary/50 rounded-xl p-3 text-center">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="bg-secondary/50 rounded-xl p-2.5 sm:p-3 text-center">
             <Clock className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">ETA</p>
             <p className="text-sm font-semibold text-foreground">{ride.eta} min</p>
           </div>
-          <div className="bg-secondary/50 rounded-xl p-3 text-center">
+          <div className="bg-secondary/50 rounded-xl p-2.5 sm:p-3 text-center">
             <Route className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">Distance</p>
             <p className="text-sm font-semibold text-foreground">{ride.distance}</p>
           </div>
-          <div className="bg-secondary/50 rounded-xl p-3 text-center">
+          <div className="bg-secondary/50 rounded-xl p-2.5 sm:p-3 text-center">
             <Clock className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">Duration</p>
             <p className="text-sm font-semibold text-foreground">{ride.duration}</p>
@@ -162,13 +162,14 @@ const RideCard = ({ ride, index, pickup, dropoff, pickupLocation, dropoffLocatio
           rel="noopener noreferrer"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          className={`mt-4 w-full py-3 rounded-xl font-display font-semibold text-sm transition-all text-center block ${
+          className={`mt-4 w-full py-3.5 rounded-xl font-display font-semibold text-sm transition-all text-center flex items-center justify-center gap-2 ${
             ride.isBest
               ? "bg-primary text-primary-foreground shadow-glow-primary"
               : "bg-secondary text-foreground hover:bg-secondary/80"
           }`}
         >
-          Book on {config.name}
+          <span>Book on {config.name}</span>
+          <ExternalLink className="w-4 h-4" />
         </motion.a>
       </div>
     </motion.div>

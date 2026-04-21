@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Navigation, ArrowLeftRight, Loader2, LocateFixed } from "lucide-react";
+import { MapPin, Navigation, ArrowUpDown, Loader2, LocateFixed, Search } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import TransportPreference, { type TransportMode } from "./TransportPreference";
@@ -82,70 +82,80 @@ const SearchForm = ({ onSearch, loading }: SearchFormProps) => {
       transition={{ duration: 0.5, delay: 0.3 }}
       className="w-full max-w-2xl mx-auto"
     >
-      <div className="bg-card rounded-2xl p-4 shadow-card border border-border">
-        <div className="flex flex-col md:flex-row gap-2">
-          <div className="flex-1 flex gap-1.5 items-center">
-            <LocationInput
-              value={pickup}
-              onChange={(val, loc) => { setPickup(val); if (loc) setPickupLocation(loc); }}
-              placeholder="Pickup location"
-              icon={<MapPin className="w-5 h-5 text-primary" />}
-            />
+      <div className="bg-card rounded-2xl p-4 md:p-5 shadow-card border border-border">
+        {/* Location inputs – stacked on mobile, side-by-side on desktop */}
+        <div className="flex flex-col gap-3">
+          {/* Pickup row */}
+          <div className="flex items-center gap-2">
+            <div className="flex-1 relative">
+              <LocationInput
+                value={pickup}
+                onChange={(val, loc) => { setPickup(val); if (loc) setPickupLocation(loc); }}
+                placeholder="Where from?"
+                icon={<div className="w-3 h-3 rounded-full bg-primary ring-4 ring-primary/20" />}
+              />
+            </div>
             <button
               type="button"
               onClick={useCurrentLocation}
               disabled={locating}
               title="Use my current location"
-              className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 hover:bg-primary/20 text-primary transition-colors disabled:opacity-50"
+              className="shrink-0 h-12 w-12 flex items-center justify-center rounded-xl bg-primary/10 hover:bg-primary/20 active:bg-primary/30 text-primary transition-colors disabled:opacity-50"
             >
-              <LocateFixed className={`w-5 h-5 ${locating ? "animate-pulse" : ""}`} />
+              {locating ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <LocateFixed className="w-5 h-5" />
+              )}
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={swapLocations}
-            className="hidden md:flex items-center justify-center hover:bg-secondary/80 rounded-lg p-1 transition-colors"
-            title="Swap locations"
-          >
-            <ArrowLeftRight className="w-5 h-5 text-muted-foreground" />
-          </button>
+          {/* Swap button */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px bg-border" />
+            <button
+              type="button"
+              onClick={swapLocations}
+              className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-secondary hover:bg-secondary/80 active:bg-secondary/60 transition-colors border border-border"
+              title="Swap locations"
+            >
+              <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
+            </button>
+            <div className="flex-1 h-px bg-border" />
+          </div>
 
-          <button
-            type="button"
-            onClick={swapLocations}
-            className="md:hidden flex items-center justify-center py-1 hover:bg-secondary/80 rounded-lg transition-colors"
-          >
-            <ArrowLeftRight className="w-4 h-4 text-muted-foreground mr-1" />
-            <span className="text-xs text-muted-foreground">Swap</span>
-          </button>
-
+          {/* Dropoff row */}
           <LocationInput
             value={dropoff}
             onChange={(val, loc) => { setDropoff(val); if (loc) setDropoffLocation(loc); }}
-            placeholder="Drop-off location"
-            icon={<Navigation className="w-5 h-5 text-accent" />}
+            placeholder="Where to?"
+            icon={<div className="w-3 h-3 rounded-sm bg-accent ring-4 ring-accent/20" />}
           />
-
-          <motion.button
-            type="submit"
-            disabled={loading}
-            whileHover={{ scale: loading ? 1 : 1.02 }}
-            whileTap={{ scale: loading ? 1 : 0.98 }}
-            className="bg-primary text-primary-foreground font-display font-semibold px-8 py-3.5 rounded-xl hover:brightness-110 transition-all shadow-glow-primary disabled:opacity-70 flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Comparing...
-              </>
-            ) : (
-              "Compare"
-            )}
-          </motion.button>
         </div>
 
+        {/* Transport preference */}
         <TransportPreference active={mode} onChange={setMode} />
+
+        {/* Compare button – full width */}
+        <motion.button
+          type="submit"
+          disabled={loading}
+          whileHover={{ scale: loading ? 1 : 1.01 }}
+          whileTap={{ scale: loading ? 1 : 0.98 }}
+          className="mt-3 w-full bg-primary text-primary-foreground font-display font-semibold py-3.5 rounded-xl hover:brightness-110 transition-all shadow-glow-primary disabled:opacity-70 flex items-center justify-center gap-2 text-base"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Finding best rides…
+            </>
+          ) : (
+            <>
+              <Search className="w-5 h-5" />
+              Compare Rides
+            </>
+          )}
+        </motion.button>
       </div>
     </motion.form>
   );
