@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
 import { fetchRoute, type RouteData } from "@/hooks/useOSRM";
 import { MAPBOX_TOKEN } from "@/hooks/useLocationSearch";
 import type { GeoLocation } from "@/hooks/useGeocode";
