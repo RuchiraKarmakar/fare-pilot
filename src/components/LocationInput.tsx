@@ -46,7 +46,11 @@ const LocationInput = ({ value, onChange, placeholder, icon }: LocationInputProp
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const displaySuggestions = suggestions.length > 0 ? suggestions : (!value || value.length < 2 ? POPULAR_BHUBANESWAR : []);
+  const displaySuggestions = suggestions.length > 0
+    ? suggestions
+    : value && value.length >= 2
+      ? POPULAR_BHUBANESWAR.filter((s) => s.name.toLowerCase().includes(value.toLowerCase()))
+      : POPULAR_BHUBANESWAR;
 
   return (
     <div ref={containerRef} className="flex-1 relative">
