@@ -97,23 +97,39 @@ export const useLocationSearch = () => {
 
       setLoading(true);
       try {
+        // 1. Local matches first
+        const q = query.toLowerCase();
+        const localMatches = POPULAR_BHUBANESWAR.filter(
+          (s) => s.name.toLowerCase().includes(q) || s.displayName.toLowerCase().includes(q)
+        );
+
+        // 2. Mapbox results
         const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=IN&limit=8&bbox=85.7004,20.1736,85.9764,20.4178&proximity=85.8245,20.2961&types=place,locality,neighborhood,address,poi&language=en`;
 
         const res = await fetch(url, { signal: controller.signal });
         const data = await res.json();
 
-        if (!controller.signal.aborted && data.features) {
-          setSuggestions(
-            data.features.map((f: any) => ({
-              name: f.text || f.place_name.split(",")[0],
-              displayName: f.place_name,
-              lat: f.center[1],
-              lng: f.center[0],
-            }))
-          );
+        if (!controller.signal.aborted) {
+          const mapboxResults: PlaceSuggestion[] = (data.features || []).map((f: any) => ({
+            name: f.text || f.place_name.split(",")[0],
+            displayName: f.place_name,
+            lat: f.center[1],
+            lng: f.center[0],
+          }));
+
+          // 3. Merge: local first, then mapbox without duplicates
+          const seen = new Set(localMatches.map((s) => s.name.toLowerCase()));
+          const deduped = mapboxResults.filter((s) => !seen.has(s.name.toLowerCase()));
+          setSuggestions([...localMatches, ...deduped]);
         }
       } catch (e: any) {
-        if (e?.name !== "AbortError") setSuggestions([]);
+        if (e?.name !== "AbortError") {
+          // On network error, still show local matches
+          const q2 = query.toLowerCase();
+          setSuggestions(POPULAR_BHUBANESWAR.filter(
+            (s) => s.name.toLowerCase().includes(q2) || s.displayName.toLowerCase().includes(q2)
+          ));
+        }
       }
       if (!controller.signal.aborted) setLoading(false);
     }, 400);
