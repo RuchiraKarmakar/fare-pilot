@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Zap } from "lucide-react";
+import ridewiseLogo from "@/assets/ridewise-logo.png";
 
 const letterVariants = {
   hidden: { opacity: 0, y: 40, rotateX: -90 },
@@ -25,12 +25,21 @@ const HeroSection = () => {
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5 }}
-        className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-4 py-1.5 mb-6"
+        className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-4 py-1.5 mb-4"
       >
-        <Zap className="w-4 h-4 text-primary" />
+        <img src={ridewiseLogo} alt="" className="w-4 h-4" width={16} height={16} />
         <span className="text-sm font-medium text-primary">
           Compare rides instantly
         </span>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.6, type: "spring", stiffness: 100 }}
+        className="flex justify-center mb-4"
+      >
+        <img src={ridewiseLogo} alt="RideWise" className="w-20 h-20 md:w-24 md:h-24" width={96} height={96} />
       </motion.div>
 
       <h1 className="text-5xl md:text-7xl lg:text-8xl font-display font-bold mb-2 leading-tight flex justify-center" style={{ perspective: "600px" }}>
