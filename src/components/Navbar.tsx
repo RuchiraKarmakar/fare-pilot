@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogOut, User, Zap } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import type { User as SupaUser } from "@supabase/supabase-js";
+import ridewiseLogo from "@/assets/ridewise-logo.png";
 
 const Navbar = () => {
   const [user, setUser] = useState<SupaUser | null>(null);
@@ -29,9 +30,7 @@ const Navbar = () => {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <Zap className="w-4 h-4 text-primary-foreground" />
-          </div>
+          <img src={ridewiseLogo} alt="RideWise logo" className="w-8 h-8" width={32} height={32} />
           <span className="font-display font-bold text-lg text-foreground">RideWise</span>
         </Link>
 
