@@ -67,7 +67,7 @@ export const useLocationSearch = () => {
 
       setLoading(true);
       try {
-        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=in&limit=8&proximity=${cachedProximity.lng},${cachedProximity.lat}&types=place,locality,neighborhood,address,poi`;
+        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=IN&limit=8&bbox=85.7004,20.1736,85.9764,20.4178&proximity=85.8245,20.2961&types=place,locality,neighborhood,address,poi&language=en`;
 
         const res = await fetch(url, { signal: controller.signal });
         const data = await res.json();
