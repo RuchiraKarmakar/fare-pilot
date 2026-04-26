@@ -1,6 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 
-const MAPBOX_TOKEN = "pk.eyJ1IjoicnVoaTEyMyIsImEiOiJjbW84dmxkYzgwMnJ5MnBzOGNlNmFqcDBxIn0.JIN7J8r7jo8bNOvI6evzRg";
+const MAPBOX_TOKEN = (import.meta.env.VITE_MAPBOX_TOKEN as string | undefined) ?? "";
+
+if (!MAPBOX_TOKEN && typeof window !== "undefined") {
+  // eslint-disable-next-line no-console
+  console.warn(
+    "VITE_MAPBOX_TOKEN is not set. Add it in your environment to enable Mapbox geocoding, directions, and maps."
+  );
+}
 
 // Default bias: Bhubaneswar, Odisha
 const DEFAULT_PROXIMITY = { lat: 20.2961, lng: 85.8245 };
